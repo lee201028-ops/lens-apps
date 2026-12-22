@@ -16,6 +16,7 @@
   }
   button { font-family:inherit; color:#fff; cursor:pointer; }
   button:focus, button:focus-visible { outline:5px solid #ffd60a; outline-offset:2px; }
+  a:focus, a:focus-visible { outline:5px solid #ffd60a; outline-offset:2px; }
 
   /* Structure note: document-level scrolling with native buttons only,
      mirroring the Navarre Pier lens app. The glasses' browser owns
@@ -23,10 +24,39 @@
      view. No inner scroll containers, no transform scaling, and no
      custom key handlers — all three break navigation on the glasses. */
 
+  /* ---------- state picker ---------- */
+  #pickView { display:none; }
+  .explain { font-size:19px; color:#d5dde6; margin:6px 0 12px; line-height:1.35; }
+  .stateBtn {
+    display:block; width:100%; text-align:left;
+    background:rgba(255,255,255,.07); border:2px solid rgba(255,255,255,.22);
+    border-radius:12px; padding:13px 16px; margin-bottom:8px;
+  }
+  .stateBtn .nm { font-size:27px; font-weight:700; }
+  .stateBtn .sc { font-size:17px; color:#b9c9d9; }
+
   /* ---------- list view ---------- */
   .hdr { text-align:center; margin-bottom:10px; }
   .hdr h1 { font-size:30px; letter-spacing:3px; color:#7fd4ff; font-weight:800; }
   .hdr .sub { font-size:19px; color:#d5dde6; margin-top:2px; }
+  .stateBar {
+    background:rgba(255,255,255,.06); border:2px solid rgba(127,212,255,.35);
+    border-radius:12px; padding:12px 14px; margin-bottom:10px;
+  }
+  .stateBar .stLine { font-size:24px; font-weight:800; }
+  .stateBar .stMeta { font-size:16px; color:#b9c9d9; margin-top:2px; line-height:1.3; }
+  .agencyLink {
+    display:block; text-align:center; margin-top:10px;
+    background:rgba(11,95,165,.35); border:2px solid #7fd4ff; border-radius:12px;
+    padding:11px 14px; font-size:21px; font-weight:700; color:#7fd4ff;
+    text-decoration:none;
+  }
+  .changeBtn {
+    display:block; width:100%; text-align:center; margin-top:8px;
+    background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.4);
+    border-radius:12px; padding:11px 14px; font-size:21px; font-weight:700;
+  }
+  .disclaimer { font-size:15px; color:#8fa6bb; margin-top:10px; line-height:1.3; }
   .idBtn {
     display:block; width:100%; text-align:center;
     background:#0b5fa5; border:2px solid #7fd4ff; border-radius:12px;
@@ -40,12 +70,13 @@
   .fishBtn .nm { font-size:26px; font-weight:700; }
   .fishBtn .sc { font-size:17px; font-style:italic; color:#b9c9d9; }
   .fishBtn .rl { float:right; font-size:19px; color:#7fd4ff; font-weight:700; }
-  .foot { text-align:center; font-size:15px; color:#8fa6bb; margin-top:8px; }
+  .foot { text-align:center; font-size:15px; color:#8fa6bb; margin-top:8px; line-height:1.35; }
 
   /* ---------- card view ---------- */
   #cardView { display:none; }
   #cardView .name { font-size:36px; font-weight:800; line-height:1.1; }
   #cardView .sci { font-size:20px; font-style:italic; color:#b9c9d9; margin-top:2px; }
+  #cardView .stateTag { font-size:17px; color:#7fd4ff; font-weight:700; margin-top:4px; }
   .verdict { border-radius:14px; padding:14px 16px; text-align:center; margin-top:12px; }
   .verdict.keep { background:#0a8a3c; }
   .verdict.release { background:#d81f2a; }
@@ -93,21 +124,43 @@
 </head>
 <body>
 
+  <!-- STATE PICKER VIEW (first run, and from Change state) -->
+  <div id="pickView">
+    <div class="hdr">
+      <h1>GULF FISH ID</h1>
+      <div class="sub">Where do you fish?</div>
+    </div>
+    <div class="explain">Size limits, bag limits and seasons are different in every
+      state — pick your state to see its rules. There's no default on purpose.
+      You can change it anytime from the top of the fish list.</div>
+    <div id="pickWrap"></div>
+    <div class="foot">Rules change — always double-check the official regulations
+      for your state if you're unsure.</div>
+  </div>
+
   <!-- LIST VIEW -->
-  <div id="listView">
+  <div id="listView" style="display:none">
     <div class="hdr">
       <h1>GULF FISH ID</h1>
       <div class="sub">Can I keep it? — pick your fish</div>
     </div>
+    <div class="stateBar">
+      <div class="stLine">Fishing in: <span id="stName">—</span></div>
+      <div class="stMeta" id="stMeta">—</div>
+      <a class="agencyLink" id="stAgency" href="#" target="_blank" rel="noopener">Official regulations</a>
+      <button class="changeBtn" id="changeStateBtn" type="button">Change state</button>
+      <div class="disclaimer">Rules change — always double-check the official regulations if you're unsure.</div>
+    </div>
     <button class="idBtn" id="idPhotoBtn" type="button">Identify from Photo</button>
     <div id="listWrap"></div>
-    <div class="foot">Florida Gulf state waters rules<br>Always confirm with FWC before you keep a fish.</div>
+    <div class="foot" id="listFoot"></div>
   </div>
 
   <!-- CARD VIEW -->
   <div id="cardView">
     <div class="name" id="cName">—</div>
     <div class="sci" id="cSci">—</div>
+    <div class="stateTag" id="cState">—</div>
     <div class="verdict keep" id="cVerdict">
       <div class="big" id="cBig">KEEP</div>
       <div class="why" id="cWhy">—</div>
@@ -145,13 +198,32 @@
 <script>
 (function(){
   "use strict";
-  // data.js uses compact keys (n=name, s=scientific, z=size rule,
-  // h=measured how, b=bag, e=season, t=tips) — normalize to long names.
-  var FISH = (typeof FISH_DATA !== "undefined" ? FISH_DATA : []).map(function(sp){
-    return { id: sp.id, name: sp.n, sci: sp.s, size: sp.z,
-             measured: sp.h, bag: sp.b, season: sp.e, tips: sp.t };
-  });
+  // data.js (multi-state): FISH_SPECIES holds the shared records with
+  // compact keys (n=name, s=scientific, t=tips); FISH_STATES[code].rules
+  // maps species id -> [size, measured how, bag, season] for that state.
+  var SPECIES = (typeof FISH_SPECIES !== "undefined" ? FISH_SPECIES : []);
+  var STATES = (typeof FISH_STATES !== "undefined" ? FISH_STATES : {});
+  var STATE_ORDER = ["FL", "AL", "MS", "LA", "TX"];
   function $(id){ return document.getElementById(id); }
+
+  /* ---------- selected state ----------
+     No default (Andrew's ruling): until the wearer picks, the picker
+     shows instead of the list. The pick is kept in localStorage when
+     the glasses browser allows it; if not, the picker simply shows
+     again next time. */
+  var curState = null;
+  try { curState = window.localStorage.getItem("gulfFishState") || null; } catch (e) { curState = null; }
+  if (curState && !STATES[curState]) curState = null;
+
+  var FISH = [];
+  function buildFish(){
+    var rules = STATES[curState].rules;
+    FISH = SPECIES.map(function(sp){
+      var r = rules[sp.id] || ["None — no size limit", "—", "", ""];
+      return { id: sp.id, name: sp.n, sci: sp.s, tips: sp.t,
+               size: r[0], measured: r[1], bag: r[2], season: r[3] };
+    });
+  }
 
   /* ---------- verdict logic (mirrors the iOS app) ---------- */
   function nums(s){ var m = String(s).match(/\d+(\.\d+)?/g); return m ? m.map(Number) : []; }
@@ -182,6 +254,7 @@
   var current = null, curLen = 12;
 
   function showOnly(view){
+    $("pickView").style.display = view === "pick" ? "block" : "none";
     $("listView").style.display = view === "list" ? "block" : "none";
     $("cardView").style.display = view === "card" ? "block" : "none";
     $("camView").style.display = view === "cam" ? "block" : "none";
@@ -189,10 +262,45 @@
   }
   function showList(){ current = null; showOnly("list"); }
 
+  function showPicker(){
+    showOnly("pick");
+    var first = $("pickWrap").querySelector("button");
+    if (first) first.focus();
+  }
+
+  function pickState(code){
+    curState = code;
+    try { window.localStorage.setItem("gulfFishState", code); } catch (e) {}
+    buildFish();
+    renderList();
+    showList();
+    $("changeStateBtn").focus();
+  }
+
+  /* ---------- state picker ---------- */
+  var pickWrap = $("pickWrap");
+  STATE_ORDER.forEach(function(code){
+    var st = STATES[code];
+    if (!st) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "stateBtn";
+    var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = st.name;
+    var sc = document.createElement("div"); sc.className = "sc";
+    sc.textContent = "Rules: " + st.agency + " · checked " + st.asof;
+    b.appendChild(nm); b.appendChild(sc);
+    b.addEventListener("click", function(){ pickState(code); });
+    pickWrap.appendChild(b);
+  });
+  $("changeStateBtn").addEventListener("click", showPicker);
+
+  /* ---------- card ---------- */
   function renderCard(){
     var sp = current;
+    var st = STATES[curState];
     $("cName").textContent = sp.name;
     $("cSci").textContent = sp.sci || "";
+    $("cState").textContent = st.name + " rules · checked " + st.asof;
     $("cSize").textContent = sp.size + (sp.measured && sp.measured !== "—" ? " (" + sp.measured + ")" : "");
     $("cBag").textContent = sp.bag;
     $("cSeason").textContent = sp.season;
@@ -220,25 +328,43 @@
   $("backBtn").addEventListener("click", showList);
 
   /* ---------- list ---------- */
-  var wrap = $("listWrap");
-  FISH.forEach(function(sp){
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "fishBtn";
-    var rl = document.createElement("span"); rl.className = "rl"; rl.textContent = sp.size;
-    var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = sp.name;
-    var sc = document.createElement("div"); sc.className = "sc"; sc.textContent = sp.sci || "";
-    b.appendChild(rl); b.appendChild(nm); b.appendChild(sc);
-    b.addEventListener("click", function(){ showCard(sp); });
-    wrap.appendChild(b);
-  });
+  function renderList(){
+    var st = STATES[curState];
+    $("stName").textContent = st.name;
+    $("stMeta").textContent = "Rules checked " + st.asof + " · " + st.src;
+    var link = $("stAgency");
+    link.href = st.url;
+    link.textContent = "Official regulations — " + st.agency;
+    $("listFoot").innerHTML = "";
+    $("listFoot").appendChild(document.createTextNode(
+      st.name + " state waters rules · checked " + st.asof));
+    $("listFoot").appendChild(document.createElement("br"));
+    $("listFoot").appendChild(document.createTextNode(
+      "Always confirm with " + st.agency + " before you keep a fish."));
 
-  /* ---------- camera photo ID (Phase 3b) ----------
+    var wrap = $("listWrap");
+    wrap.innerHTML = "";
+    FISH.forEach(function(sp){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "fishBtn";
+      var rl = document.createElement("span"); rl.className = "rl"; rl.textContent = sp.size;
+      var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = sp.name;
+      var sc = document.createElement("div"); sc.className = "sc"; sc.textContent = sp.sci || "";
+      b.appendChild(rl); b.appendChild(nm); b.appendChild(sc);
+      b.addEventListener("click", function(){ showCard(sp); });
+      wrap.appendChild(b);
+    });
+  }
+
+  /* ---------- camera photo ID ----------
      Same relay as the phone app: POST a base64 JPEG to the Cloudflare
      Worker, which asks Gemini and returns up to 3 guesses from the
-     75-species list. Camera on the glasses needs software v131+ and
-     verified Developer Mode (Meta web app docs); every failure lands on
-     a plain message and the rest of the app keeps working. */
+     75-species list. Guesses open the card for the SELECTED state, so
+     the verdict after an identification uses that state's rules.
+     Camera on the glasses needs software v131+ and verified Developer
+     Mode (Meta web app docs); every failure lands on a plain message
+     and the rest of the app keeps working. */
   var WORKER_URL = "https://gulf-fish-id.lee201028.workers.dev/";
   var camStream = null;
 
@@ -360,6 +486,17 @@
       }
       wrap.appendChild(b);
     });
+  }
+
+  /* ---------- start ----------
+     Picked before? Go straight to that state's list. Never picked?
+     The picker comes first — no default state. */
+  if (curState){
+    buildFish();
+    renderList();
+    showList();
+  } else {
+    showPicker();
   }
 })();
 </script>
