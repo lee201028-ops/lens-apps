@@ -24,6 +24,59 @@
      view. No inner scroll containers, no transform scaling, and no
      custom key handlers — all three break navigation on the glasses. */
 
+  /* ---------- loading splash (pure decoration) ----------
+     A fish arcs out of the water while the page settles. It sits in a
+     fixed overlay with pointer-events:none and no focusable elements,
+     so it can never block a tap or trap the D-pad; it fades itself out
+     and the script removes it. Total cost: one small inline SVG. */
+  #splash {
+    position:fixed; inset:0; z-index:50; pointer-events:none;
+    display:flex; align-items:center; justify-content:center;
+    background:#03274a;
+    animation:splashOut .45s ease 1.15s forwards;
+  }
+  @keyframes splashOut { to { opacity:0; visibility:hidden; } }
+  #splash svg { width:300px; max-width:80vw; height:auto; }
+  #splash .fishArc { transform-origin:100px 74px; animation:fishJump 1.05s ease-out forwards; }
+  @keyframes fishJump {
+    0% { transform:translateY(26px) rotate(38deg); opacity:0; }
+    18% { opacity:1; }
+    52% { transform:translateY(-30px) rotate(-6deg); opacity:1; }
+    100% { transform:translateY(24px) rotate(-42deg); opacity:.95; }
+  }
+  #splash .ring { transform-origin:100px 118px; animation:ringOut 1.05s ease-out forwards; }
+  #splash .ring.r2 { animation-delay:.14s; }
+  @keyframes ringOut {
+    0% { transform:scale(.25); opacity:0; }
+    25% { opacity:.9; }
+    100% { transform:scale(1.5); opacity:0; }
+  }
+  #splash .drop { animation:dropUp 1.05s ease-out forwards; }
+  #splash .drop.d2 { animation-delay:.1s; }
+  @keyframes dropUp {
+    0% { transform:translateY(0); opacity:0; }
+    30% { opacity:1; }
+    100% { transform:translateY(-16px); opacity:0; }
+  }
+  #splash .splashTxt { font-size:19px; letter-spacing:3px; color:#7fd4ff;
+    font-weight:800; text-align:center; margin-top:2px; }
+
+  /* ---------- search ---------- */
+  .searchRow { display:flex; gap:8px; margin-bottom:10px; }
+  #fishSearch {
+    flex:1; min-width:0; font-family:inherit; font-size:23px; color:#fff;
+    background:rgba(255,255,255,.10); border:2px solid rgba(255,255,255,.4);
+    border-radius:12px; padding:12px 14px;
+  }
+  #fishSearch::placeholder { color:#8fa6bb; }
+  #fishSearch:focus { outline:5px solid #ffd60a; outline-offset:2px; }
+  #clearSearch {
+    flex:none; padding:12px 16px; font-size:21px; font-weight:700;
+    background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.4);
+    border-radius:12px; display:none;
+  }
+  .noMatch { font-size:21px; color:#b9c9d9; text-align:center; padding:14px 6px; display:none; }
+
   /* ---------- state picker ---------- */
   #pickView { display:none; }
   .explain { font-size:19px; color:#d5dde6; margin:6px 0 12px; line-height:1.35; }
@@ -126,6 +179,27 @@
 </head>
 <body>
 
+  <!-- LOADING SPLASH: a fish jumps while the page loads. Pure
+       decoration — it ignores all input and removes itself. -->
+  <div id="splash" aria-hidden="true">
+    <div>
+      <svg viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg">
+        <g class="fishArc">
+          <path d="M62 78 Q100 52 138 78 Q100 96 62 78 Z" fill="#7fd4ff"/>
+          <path d="M138 78 L158 62 Q152 78 158 94 Z" fill="#7fd4ff"/>
+          <circle cx="82" cy="74" r="4" fill="#03274a"/>
+        </g>
+        <ellipse class="ring" cx="100" cy="118" rx="42" ry="9" fill="none" stroke="#7fd4ff" stroke-width="3"/>
+        <ellipse class="ring r2" cx="100" cy="118" rx="42" ry="9" fill="none" stroke="#bfe9ff" stroke-width="2"/>
+        <circle class="drop" cx="86" cy="106" r="3.5" fill="#bfe9ff"/>
+        <circle class="drop d2" cx="100" cy="102" r="3" fill="#bfe9ff"/>
+        <circle class="drop" cx="114" cy="106" r="3.5" fill="#bfe9ff"/>
+        <path d="M14 122 Q32 114 50 122 T86 122 T122 122 T158 122 T194 122" fill="none" stroke="#0b5fa5" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <div class="splashTxt">GULF FISH ID</div>
+    </div>
+  </div>
+
   <!-- STATE PICKER VIEW (first run, and from Change state) -->
   <div id="pickView">
     <div class="hdr">
@@ -153,8 +227,13 @@
       <button class="changeBtn" id="changeStateBtn" type="button">Change state</button>
       <div class="disclaimer">Rules change — always double-check the official regulations if you're unsure.</div>
     </div>
+    <div class="searchRow">
+      <input id="fishSearch" type="text" placeholder="Search fish — try ‘red snapper’" autocomplete="off">
+      <button id="clearSearch" type="button">Clear</button>
+    </div>
     <button class="idBtn" id="idPhotoBtn" type="button">Identify from Photo</button>
     <div id="listWrap"></div>
+    <div class="noMatch" id="noMatch">No fish match that search — tap Clear and try another name.</div>
     <div class="foot" id="listFoot"></div>
   </div>
 
@@ -344,9 +423,16 @@
     $("listFoot").appendChild(document.createTextNode(
       "Always confirm with " + st.agency + " before you keep a fish."));
 
+    var q = ($("fishSearch").value || "").trim().toLowerCase();
+    var shown = FISH.filter(function(sp){
+      return !q || sp.name.toLowerCase().indexOf(q) !== -1 ||
+             (sp.sci || "").toLowerCase().indexOf(q) !== -1;
+    });
+    $("clearSearch").style.display = q ? "block" : "none";
+    $("noMatch").style.display = (q && !shown.length) ? "block" : "none";
     var wrap = $("listWrap");
     wrap.innerHTML = "";
-    FISH.forEach(function(sp){
+    shown.forEach(function(sp){
       var b = document.createElement("button");
       b.type = "button";
       b.className = "fishBtn";
@@ -369,6 +455,17 @@
       wrap.appendChild(b);
     });
   }
+
+  /* ---------- search ----------
+     A plain native text input: the glasses browser's own keyboard and
+     voice-to-text drive it. Typing filters the list live; Clear wipes
+     the box and brings the full list back. */
+  $("fishSearch").addEventListener("input", renderList);
+  $("clearSearch").addEventListener("click", function(){
+    $("fishSearch").value = "";
+    renderList();
+    $("fishSearch").focus();
+  });
 
   /* ---------- camera photo ID ----------
      Same relay as the phone app: POST a base64 JPEG to the Cloudflare
@@ -500,6 +597,14 @@
       wrap.appendChild(b);
     });
   }
+
+  /* ---------- splash cleanup ----------
+     The CSS fade hides the splash on its own; this just removes the
+     node a moment later so nothing of it lingers in the page. */
+  setTimeout(function(){
+    var s = $("splash");
+    if (s && s.parentNode) s.parentNode.removeChild(s);
+  }, 2200);
 
   /* ---------- start ----------
      Picked before? Go straight to that state's list. Never picked?
