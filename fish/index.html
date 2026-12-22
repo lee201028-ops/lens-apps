@@ -144,7 +144,12 @@
 <script>
 (function(){
   "use strict";
-  var FISH = (typeof FISH_DATA !== "undefined") ? FISH_DATA : [];
+  // data.js uses compact keys (n=name, s=scientific, z=size rule,
+  // h=measured how, b=bag, e=season, t=tips) — normalize to long names.
+  var FISH = (typeof FISH_DATA !== "undefined" ? FISH_DATA : []).map(function(sp){
+    return { id: sp.id, name: sp.n, sci: sp.s, size: sp.z,
+             measured: sp.h, bag: sp.b, season: sp.e, tips: sp.t };
+  });
   function $(id){ return document.getElementById(id); }
 
   /* ---------- verdict logic (mirrors the iOS app) ---------- */
