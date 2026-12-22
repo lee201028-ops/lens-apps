@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Gulf Fish ID — Can I Keep It?</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { display:flex; align-items:center; justify-content:center; background:#000; height:100%; }
+  body {
+    font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    width:600px; height:600px; flex:none; overflow:hidden; margin:0 auto;
+    transform-origin:center center;
+    background:#03274a; color:#fff;
+    display:flex; flex-direction:column;
+    padding:16px 20px 12px;
+    -webkit-font-smoothing:antialiased;
+  }
+  button { font-family:inherit; cursor:pointer; color:#fff; }
+  button:focus, button:focus-visible { outline:5px solid #ffd60a; outline-offset:2px; }
+
+  /* ---------- list view ---------- */
+  .hdr { text-align:center; margin-bottom:10px; }
+  .hdr h1 { font-size:30px; letter-spacing:2px; color:#7fd4ff; font-weight:800; }
+  .hdr .sub { font-size:20px; color:#cfd8e3; margin-top:2px; }
+  #listWrap { flex:1; overflow-y:auto; padding:4px 2px; }
+  .fishBtn {
+    display:block; width:100%; text-align:left;
+    background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.25);
+    border-radius:12px; padding:13px 16px; margin-bottom:8px;
+    font-size:26px; font-weight:700;
+  }
+  .fishBtn .sci { display:block; font-size:17px; font-weight:400; font-style:italic; color:#b9c9d9; margin-top:1px; }
+  .fishBtn .rule { float:right; font-size:19px; font-weight:600; color:#7fd4ff; }
+
+  /* ---------- card view ---------- */
+  #cardView { display:none; flex-direction:column; height:100%; }
+  #cardView .name { font-size:36px; font-weight:800; line-height:1.1; }
+  #cardView .sci { font-size:20px; font-style:italic; color:#b9c9d9; margin-top:2px; }
+  .verdict {
+    margin-top:12px; border-radius:14px; padding:14px 16px; text-align:center;
+  }
+  .verdict .big { font-size:44px; font-weight:800; letter-spacing:1px; line-height:1.05; }
+  .verdict .why { font-size:20px; margin-top:3px; }
+  .v-keep { background:#0a8a3c; color:#fff; }
+  .v-release { background:#d81f2a; color:#fff; }
+  .v-rule { background:#2a2a2a; color:#eee; }
+  .rules { margin-top:12px; }
+  .rules .row { display:flex; justify-content:space-between; gap:14px;
+    border-top:1px solid rgba(255,255,255,.25); padding:7px 2px; font-size:23px; }
+  .rules .k { color:#cfd8e3; font-size:20px; white-space:nowrap; }
+  .rules .v { font-weight:700; text-align:right; }
+  .season { margin-top:10px; font-size:19px; color:#d5dde6; line-height:1.3; }
+  .season b { color:#7fd4ff; }
+  .tips { margin-top:8px; font-size:18px; color:#b9c9d9; line-height:1.3; }
+
+  .stepper { display:flex; align-items:center; justify-content:center; gap:16px; margin-top:14px; }
+  .stepper .lbl { font-size:20px; color:#cfd8e3; letter-spacing:1px; }
+  .stepBtn {
+    width:84px; height:64px; font-size:40px; font-weight:800; line-height:1;
+    background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.4); border-radius:12px;
+  }
+  .lenVal { font-size:44px; font-weight:800; min-width:150px; text-align:center; }
+  .lenVal small { font-size:22px; font-weight:600; color:#d5dde6; }
+
+  .backBtn {
+    margin-top:auto; width:100%; padding:13px; font-size:24px; font-weight:700;
+    background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.4); border-radius:12px;
+  }
+  .foot { text-align:center; font-size:15px; color:#8fa6bb; margin-top:8px; }
+
+  /* ---------- camera / photo ID ---------- */
+  .idBtn {
+    display:block; width:100%; text-align:center;
+    background:#0b5fa5; border:2px solid #7fd4ff; border-radius:12px;
+    padding:13px 16px; margin-bottom:10px; font-size:25px; font-weight:800;
+  }
+  #camView { display:none; flex-direction:column; height:100%; }
+  #camView .name { font-size:32px; font-weight:800; }
+  #camView .explain { font-size:19px; color:#d5dde6; margin-top:6px; line-height:1.3; }
+  #camVideo { width:100%; max-height:300px; background:#000; border-radius:12px; margin-top:10px; display:none; }
+  .camBtn {
+    width:100%; padding:13px; font-size:24px; font-weight:700; margin-top:10px;
+    background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.4); border-radius:12px;
+  }
+  .camBtn.primary { background:#0a8a3c; border-color:#3dff7a; }
+  #camStatus { font-size:21px; margin-top:12px; line-height:1.35; }
+  .guessBtn {
+    display:block; width:100%; text-align:left; margin-top:10px;
+    background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.25);
+    border-radius:12px; padding:12px 16px; font-size:24px; font-weight:700;
+  }
+  .guessBtn .why { display:block; font-size:18px; font-weight:400; color:#b9c9d9; margin-top:2px; }
+  .guessBtn .conf { float:right; color:#7fd4ff; font-size:20px; }
+</style>
+</head>
+<body>
+
+  <!-- LIST VIEW -->
+  <div id="listView" style="display:flex; flex-direction:column; height:100%;">
+    <div class="hdr">
+      <h1>GULF FISH ID</h1>
+      <div class="sub">Can I keep it? — pick your fish</div>
+    </div>
+    <button class="idBtn" id="idPhotoBtn" type="button">Identify from Photo</button>
+    <div id="listWrap"></div>
+    <div class="foot">Florida Gulf state waters · rules as of the 2026 season</div>
+  </div>
+
+  <!-- CARD VIEW -->
+  <div id="cardView">
+    <div class="name" id="cName">—</div>
+    <div class="sci" id="cSci">—</div>
+    <div class="verdict v-rule" id="cVerdict">
+      <div class="big" id="cVerdictBig">—</div>
+      <div class="why" id="cVerdictWhy"></div>
+    </div>
+    <div class="stepper" id="cStepper">
+      <span class="lbl">LENGTH</span>
+      <button class="stepBtn" id="lenDown" type="button" aria-label="Shorter">−</button>
+      <div class="lenVal"><span id="lenNum">16</span><small> in</small></div>
+      <button class="stepBtn" id="lenUp" type="button" aria-label="Longer">+</button>
+    </div>
+    <div class="rules">
+      <div class="row"><span class="k">Size rule</span><span class="v" id="cSize">—</span></div>
+      <div class="row"><span class="k">Bag limit</span><span class="v" id="cBag">—</span></div>
+    </div>
+    <div class="season" id="cSeason"></div>
+    <div class="tips" id="cTips"></div>
+    <button class="backBtn" id="backBtn" type="button">‹ Back to fish list</button>
+  </div>
+
+  <!-- CAMERA / PHOTO ID VIEW -->
+  <div id="camView">
+    <div class="name">Identify from Photo</div>
+    <div class="explain">The camera takes one photo of your fish and sends it to the
+      same AI identifier as the phone app. Nothing is saved. The AI takes a while —
+      up to about a minute and a half.</div>
+    <video id="camVideo" autoplay playsinline muted></video>
+    <button class="camBtn primary" id="camStartBtn" type="button">Start camera</button>
+    <button class="camBtn primary" id="camSnapBtn" type="button" style="display:none">Take photo</button>
+    <div id="camStatus"></div>
+    <div id="guessWrap"></div>
+    <button class="backBtn" id="camBackBtn" type="button">‹ Back to fish list</button>
+  </div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+  "use strict";
+  // D-pad navigation is owned by the glasses' browser (spatial navigation):
+  // arrow keys move between controls, Enter activates. No custom handlers.
+
+  var FISH = window.FISH_DATA || [];
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* Verdict logic mirrors the iPhone app's keepVerdict:
+     prohibited -> DO NOT KEEP; "none" -> KEEP, no size limit;
+     slot with 2 numbers -> keep only inside the slot;
+     number + "minimum" -> keep at or over the minimum; else no verdict. */
+  function verdictFor(sp, len){
+    var s = (sp.z || "").toLowerCase();
+    if (s.indexOf("prohibited") !== -1)
+      return { cls:"v-release", big:"DO NOT KEEP", why:"Prohibited species — release it." };
+    if (s.indexOf("none") === 0)
+      return { cls:"v-keep", big:"KEEP", why:"No size limit on this one." };
+    var nums = (s.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    if (s.indexOf("slot") !== -1 && nums.length >= 2){
+      return (len >= nums[0] && len <= nums[1])
+        ? { cls:"v-keep", big:"KEEP", why:len+" in is inside the "+nums[0]+"–"+nums[1]+" in slot." }
+        : { cls:"v-release", big:"RELEASE", why:"Slot is "+nums[0]+"–"+nums[1]+" in — "+len+" in is outside it." };
+    }
+    if (s.indexOf("minimum") !== -1 && nums.length >= 1){
+      return (len >= nums[0])
+        ? { cls:"v-keep", big:"KEEP", why:len+" in meets the "+nums[0]+" in minimum." }
+        : { cls:"v-release", big:"RELEASE", why:"Needs "+nums[0]+" in minimum — this one is "+len+" in." };
+    }
+    return { cls:"v-rule", big:"CHECK THE RULE", why:"" };
+  }
+  function needsStepper(sp){
+    var s = (sp.z || "").toLowerCase();
+    return s.indexOf("prohibited") === -1 && s.indexOf("none") !== 0;
+  }
+  function startLength(sp){
+    var nums = ((sp.z || "").match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    return nums.length ? nums[0] : 16;
+  }
+
+  /* ---------- list ---------- */
+  var listWrap = $("listWrap");
+  FISH.forEach(function(sp){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "fishBtn";
+    b.innerHTML = "";
+    var rule = document.createElement("span");
+    rule.className = "rule";
+    rule.textContent = sp.z;
+    var nm = document.createElement("span");
+    nm.textContent = sp.n;
+    var sci = document.createElement("span");
+    sci.className = "sci";
+    sci.textContent = sp.s;
+    b.appendChild(rule);
+    b.appendChild(nm);
+    b.appendChild(sci);
+    b.addEventListener("click", function(){ showCard(sp); });
+    listWrap.appendChild(b);
+  });
+
+  /* ---------- card ---------- */
+  var current = null, lengthIn = 16;
+
+  function renderVerdict(){
+    var v = verdictFor(current, lengthIn);
+    var box = $("cVerdict");
+    box.className = "verdict " + v.cls;
+    $("cVerdictBig").textContent = v.big;
+    $("cVerdictWhy").textContent = v.why;
+    $("lenNum").textContent = (lengthIn % 1 === 0) ? String(lengthIn) : lengthIn.toFixed(1);
+  }
+  function showCard(sp){
+    current = sp;
+    lengthIn = startLength(sp);
+    $("cName").textContent = sp.n;
+    $("cSci").textContent = sp.s;
+    $("cSize").textContent = sp.z + (sp.h ? " (" + sp.h + ")" : "");
+    $("cBag").textContent = sp.b;
+    $("cSeason").innerHTML = "";
+    var sb = document.createElement("b"); sb.textContent = "Season: ";
+    $("cSeason").appendChild(sb);
+    $("cSeason").appendChild(document.createTextNode(sp.e));
+    $("cTips").textContent = sp.t || "";
+    $("cStepper").style.display = needsStepper(sp) ? "flex" : "none";
+    renderVerdict();
+    $("listView").style.display = "none";
+    $("cardView").style.display = "flex";
+    $("backBtn").focus();
+  }
+  function showList(){
+    $("cardView").style.display = "none";
+    $("listView").style.display = "flex";
+  }
+  $("lenUp").addEventListener("click", function(){
+    lengthIn = Math.min(90, lengthIn + 0.5); renderVerdict();
+  });
+  $("lenDown").addEventListener("click", function(){
+    lengthIn = Math.max(0, lengthIn - 0.5); renderVerdict();
+  });
+  $("backBtn").addEventListener("click", showList);
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape" && e.key !== "Backspace") return;
+    if ($("camView").style.display === "flex"){ e.preventDefault(); leaveCam(); }
+    else if (current){ e.preventDefault(); showList(); }
+  });
+
+  /* ---------- camera photo ID (Phase 3b) ----------
+     Same relay as the phone app: POST a base64 JPEG to the Cloudflare
+     Worker, which asks Gemini and returns up to 3 guesses from the
+     75-species list. Camera on the glasses needs software v131+ and
+     verified Developer Mode (Meta web app docs); every failure lands on
+     a plain message and the rest of the app keeps working. */
+  var WORKER_URL = "https://gulf-fish-id.lee201028.workers.dev/";
+  var camStream = null;
+
+  function camSay(msg){ $("camStatus").textContent = msg; }
+  function stopCam(){
+    if (camStream){ camStream.getTracks().forEach(function(t){ t.stop(); }); camStream = null; }
+    $("camVideo").style.display = "none";
+    $("camSnapBtn").style.display = "none";
+    $("camStartBtn").style.display = "block";
+  }
+  function showCam(){
+    $("listView").style.display = "none";
+    $("cardView").style.display = "none";
+    $("camView").style.display = "flex";
+    $("guessWrap").innerHTML = "";
+    camSay("");
+    $("camStartBtn").focus();
+  }
+  function leaveCam(){
+    stopCam();
+    $("camView").style.display = "none";
+    showList();
+  }
+  $("idPhotoBtn").addEventListener("click", showCam);
+  $("camBackBtn").addEventListener("click", leaveCam);
+  // Meta's capture rules: camera only while the screen is visible —
+  // stop the tracks the moment the app is hidden.
+  document.addEventListener("visibilitychange", function(){
+    if (document.hidden && camStream) stopCam();
+  });
+
+  $("camStartBtn").addEventListener("click", function(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      camSay("This device doesn't offer the camera to web apps. On the glasses it needs software v131 or later with Developer Mode on.");
+      return;
+    }
+    camSay("Asking for the camera…");
+    // 720x1280 @15 is the best still frame the glasses offer web apps
+    // (default is 480x640 @30); ideal = take it if available, else default.
+    navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 15 } },
+      audio: false
+    })
+      .then(function(stream){
+        camStream = stream;
+        var v = $("camVideo");
+        v.srcObject = stream;
+        v.style.display = "block";
+        $("camStartBtn").style.display = "none";
+        $("camSnapBtn").style.display = "block";
+        $("camSnapBtn").focus();
+        camSay("Point the glasses at the fish, then take the photo.");
+      })
+      .catch(function(){
+        camSay("The camera didn't start. On the glasses it needs software v131 or later, Developer Mode on, and the camera allowed when asked. The fish list still works as normal.");
+      });
+  });
+
+  $("camSnapBtn").addEventListener("click", function(){
+    var v = $("camVideo");
+    if (!camStream || !v.videoWidth){ camSay("The camera isn't ready yet — try again."); return; }
+    var scale = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight));
+    var cv = document.createElement("canvas");
+    cv.width = Math.round(v.videoWidth * scale);
+    cv.height = Math.round(v.videoHeight * scale);
+    cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height);
+    var dataUrl = cv.toDataURL("image/jpeg", 0.75);
+    var base64 = dataUrl.split(",")[1] || "";
+    stopCam();
+    $("guessWrap").innerHTML = "";
+    camSay("Asking the AI… this can take up to about a minute and a half.");
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 100000) : null;
+    fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: base64, mimeType: "image/jpeg" }),
+      signal: ctrl ? ctrl.signal : undefined
+    })
+      .then(function(r){ return r.json().then(function(j){ return { ok: r.ok, j: j }; }); })
+      .then(function(res){
+        if (timer) clearTimeout(timer);
+        var j = res.j || {};
+        if (!res.ok){ camSay(j.error || "The identifier couldn't answer just now. Please try again."); return; }
+        showGuesses(j);
+      })
+      .catch(function(){
+        if (timer) clearTimeout(timer);
+        camSay("Couldn't reach the identifier. Check the signal out here and try again.");
+      });
+  });
+
+  function showGuesses(j){
+    var wrap = $("guessWrap");
+    wrap.innerHTML = "";
+    var guesses = j.guesses || [];
+    if (!guesses.length){
+      camSay(j.reason === "no_fish"
+        ? "No fish in this photo."
+        : "That's a fish, but it's not in this app's list yet.");
+      return;
+    }
+    camSay("AI guess — confirm before you keep or release.");
+    guesses.forEach(function(g){
+      var sp = null;
+      for (var i = 0; i < FISH.length; i++){ if (FISH[i].id === g.speciesId){ sp = FISH[i]; break; } }
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "guessBtn";
+      var conf = document.createElement("span");
+      conf.className = "conf";
+      conf.textContent = Math.round((g.confidence || 0) * 100) + "% sure";
+      var nm = document.createElement("span");
+      nm.textContent = g.commonName;
+      var why = document.createElement("span");
+      why.className = "why";
+      why.textContent = g.why || "";
+      b.appendChild(conf);
+      b.appendChild(nm);
+      b.appendChild(why);
+      if (sp){
+        (function(target){
+          b.addEventListener("click", function(){
+            $("camView").style.display = "none";
+            showCard(target);
+          });
+        })(sp);
+      }
+      wrap.appendChild(b);
+    });
+  }
+
+  /* Scale the 600x600 glasses layout to fill bigger screens (phone/desktop
+     preview). On the glasses viewport it stays 1:1. */
+  function fit(){
+    var s = Math.min(window.innerWidth / 600, window.innerHeight / 600);
+    document.body.style.transform = "scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit);
+  fit();
+})();
+</script>
+</body>
+</html>
