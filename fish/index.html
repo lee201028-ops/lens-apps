@@ -63,13 +63,15 @@
     padding:13px 16px; margin-bottom:10px; font-size:25px; font-weight:800;
   }
   .fishBtn {
-    display:block; width:100%; text-align:left;
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left;
     background:rgba(255,255,255,.07); border:2px solid rgba(255,255,255,.22);
     border-radius:12px; padding:11px 16px; margin-bottom:8px;
   }
-  .fishBtn .nm { font-size:26px; font-weight:700; }
+  .fishBtn .thumb { width:64px; height:64px; border-radius:8px; object-fit:cover; flex:none; background:rgba(255,255,255,.10); }
+  .fishBtn .txt { flex:1; min-width:0; }
+  .fishBtn .nm { font-size:26px; font-weight:700; display:block; }
   .fishBtn .sc { font-size:17px; font-style:italic; color:#b9c9d9; }
-  .fishBtn .rl { float:right; font-size:19px; color:#7fd4ff; font-weight:700; }
+  .fishBtn .rl { font-size:19px; color:#7fd4ff; font-weight:700; text-align:right; flex:none; }
   .foot { text-align:center; font-size:15px; color:#8fa6bb; margin-top:8px; line-height:1.35; }
 
   /* ---------- card view ---------- */
@@ -348,10 +350,21 @@
       var b = document.createElement("button");
       b.type = "button";
       b.className = "fishBtn";
-      var rl = document.createElement("span"); rl.className = "rl"; rl.textContent = sp.size;
+      if (sp.id !== "littlehead_porgy"){
+        var im = document.createElement("img");
+        im.className = "thumb";
+        im.src = "thumbs/" + sp.id + ".jpg";
+        im.alt = "";
+        im.loading = "lazy";
+        im.addEventListener("error", function(){ im.style.display = "none"; });
+        b.appendChild(im);
+      }
+      var txt = document.createElement("span"); txt.className = "txt";
       var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = sp.name;
       var sc = document.createElement("div"); sc.className = "sc"; sc.textContent = sp.sci || "";
-      b.appendChild(rl); b.appendChild(nm); b.appendChild(sc);
+      txt.appendChild(nm); txt.appendChild(sc);
+      var rl = document.createElement("span"); rl.className = "rl"; rl.textContent = sp.size;
+      b.appendChild(txt); b.appendChild(rl);
       b.addEventListener("click", function(){ showCard(sp); });
       wrap.appendChild(b);
     });
