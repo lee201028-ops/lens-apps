@@ -6,76 +6,72 @@
 <title>Gulf Fish ID — Can I Keep It?</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  html { display:flex; align-items:center; justify-content:center; background:#000; height:100%; }
+  html { background:#03274a; }
   body {
     font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    width:600px; height:600px; flex:none; overflow:hidden; margin:0 auto;
-    transform-origin:center center;
-    background:#03274a; color:#fff;
-    display:flex; flex-direction:column;
-    padding:16px 20px 12px;
+    color:#fff; width:600px; max-width:100%; margin:0 auto;
+    padding:16px 20px 28px;
     -webkit-font-smoothing:antialiased;
   }
-  button { font-family:inherit; cursor:pointer; color:#fff; }
+  button { font-family:inherit; color:#fff; cursor:pointer; }
   button:focus, button:focus-visible { outline:5px solid #ffd60a; outline-offset:2px; }
+
+  /* Structure note: document-level scrolling with native buttons only,
+     mirroring the Navarre Pier lens app. The glasses' browser owns
+     D-pad / spatial navigation and scrolls the focused button into
+     view. No inner scroll containers, no transform scaling, and no
+     custom key handlers — all three break navigation on the glasses. */
 
   /* ---------- list view ---------- */
   .hdr { text-align:center; margin-bottom:10px; }
-  .hdr h1 { font-size:30px; letter-spacing:2px; color:#7fd4ff; font-weight:800; }
-  .hdr .sub { font-size:20px; color:#cfd8e3; margin-top:2px; }
-  #listWrap { flex:1; overflow-y:auto; padding:4px 2px; }
-  .fishBtn {
-    display:block; width:100%; text-align:left;
-    background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.25);
-    border-radius:12px; padding:13px 16px; margin-bottom:8px;
-    font-size:26px; font-weight:700;
-  }
-  .fishBtn .sci { display:block; font-size:17px; font-weight:400; font-style:italic; color:#b9c9d9; margin-top:1px; }
-  .fishBtn .rule { float:right; font-size:19px; font-weight:600; color:#7fd4ff; }
-
-  /* ---------- card view ---------- */
-  #cardView { display:none; flex-direction:column; height:100%; }
-  #cardView .name { font-size:36px; font-weight:800; line-height:1.1; }
-  #cardView .sci { font-size:20px; font-style:italic; color:#b9c9d9; margin-top:2px; }
-  .verdict {
-    margin-top:12px; border-radius:14px; padding:14px 16px; text-align:center;
-  }
-  .verdict .big { font-size:44px; font-weight:800; letter-spacing:1px; line-height:1.05; }
-  .verdict .why { font-size:20px; margin-top:3px; }
-  .v-keep { background:#0a8a3c; color:#fff; }
-  .v-release { background:#d81f2a; color:#fff; }
-  .v-rule { background:#2a2a2a; color:#eee; }
-  .rules { margin-top:12px; }
-  .rules .row { display:flex; justify-content:space-between; gap:14px;
-    border-top:1px solid rgba(255,255,255,.25); padding:7px 2px; font-size:23px; }
-  .rules .k { color:#cfd8e3; font-size:20px; white-space:nowrap; }
-  .rules .v { font-weight:700; text-align:right; }
-  .season { margin-top:10px; font-size:19px; color:#d5dde6; line-height:1.3; }
-  .season b { color:#7fd4ff; }
-  .tips { margin-top:8px; font-size:18px; color:#b9c9d9; line-height:1.3; }
-
-  .stepper { display:flex; align-items:center; justify-content:center; gap:16px; margin-top:14px; }
-  .stepper .lbl { font-size:20px; color:#cfd8e3; letter-spacing:1px; }
-  .stepBtn {
-    width:84px; height:64px; font-size:40px; font-weight:800; line-height:1;
-    background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.4); border-radius:12px;
-  }
-  .lenVal { font-size:44px; font-weight:800; min-width:150px; text-align:center; }
-  .lenVal small { font-size:22px; font-weight:600; color:#d5dde6; }
-
-  .backBtn {
-    margin-top:auto; width:100%; padding:13px; font-size:24px; font-weight:700;
-    background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.4); border-radius:12px;
-  }
-  .foot { text-align:center; font-size:15px; color:#8fa6bb; margin-top:8px; }
-
-  /* ---------- camera / photo ID ---------- */
+  .hdr h1 { font-size:30px; letter-spacing:3px; color:#7fd4ff; font-weight:800; }
+  .hdr .sub { font-size:19px; color:#d5dde6; margin-top:2px; }
   .idBtn {
     display:block; width:100%; text-align:center;
     background:#0b5fa5; border:2px solid #7fd4ff; border-radius:12px;
     padding:13px 16px; margin-bottom:10px; font-size:25px; font-weight:800;
   }
-  #camView { display:none; flex-direction:column; height:100%; }
+  .fishBtn {
+    display:block; width:100%; text-align:left;
+    background:rgba(255,255,255,.07); border:2px solid rgba(255,255,255,.22);
+    border-radius:12px; padding:11px 16px; margin-bottom:8px;
+  }
+  .fishBtn .nm { font-size:26px; font-weight:700; }
+  .fishBtn .sc { font-size:17px; font-style:italic; color:#b9c9d9; }
+  .fishBtn .rl { float:right; font-size:19px; color:#7fd4ff; font-weight:700; }
+  .foot { text-align:center; font-size:15px; color:#8fa6bb; margin-top:8px; }
+
+  /* ---------- card view ---------- */
+  #cardView { display:none; }
+  #cardView .name { font-size:36px; font-weight:800; line-height:1.1; }
+  #cardView .sci { font-size:20px; font-style:italic; color:#b9c9d9; margin-top:2px; }
+  .verdict { border-radius:14px; padding:14px 16px; text-align:center; margin-top:12px; }
+  .verdict.keep { background:#0a8a3c; }
+  .verdict.release { background:#d81f2a; }
+  .verdict .big { font-size:44px; font-weight:800; letter-spacing:1px; }
+  .verdict .why { font-size:20px; margin-top:2px; }
+  .stepper { display:flex; align-items:center; justify-content:center; gap:14px; margin-top:12px; }
+  .stepper button {
+    width:64px; height:64px; font-size:36px; font-weight:800; border-radius:50%;
+    background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.45);
+  }
+  .stepper .len { font-size:34px; font-weight:800; min-width:130px; text-align:center; }
+  .stepLbl { text-align:center; font-size:16px; color:#b9c9d9; margin-top:4px; }
+  .rows { margin-top:14px; }
+  .row { display:flex; justify-content:space-between; gap:16px;
+    border-top:1px solid rgba(255,255,255,.25); padding:8px 2px; font-size:22px; }
+  .row .k { color:#b9c9d9; font-size:19px; }
+  .row .v { font-weight:700; text-align:right; }
+  .tips { margin-top:12px; font-size:19px; line-height:1.35; color:#e6edf5;
+    background:rgba(255,255,255,.06); border-radius:12px; padding:12px 14px; }
+  .tips .th { font-size:16px; letter-spacing:2px; color:#7fd4ff; font-weight:700; margin-bottom:4px; }
+  .backBtn {
+    width:100%; padding:13px; font-size:23px; font-weight:700; margin-top:14px;
+    background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.4); border-radius:12px;
+  }
+
+  /* ---------- camera / photo ID ---------- */
+  #camView { display:none; }
   #camView .name { font-size:32px; font-weight:800; }
   #camView .explain { font-size:19px; color:#d5dde6; margin-top:6px; line-height:1.3; }
   #camVideo { width:100%; max-height:300px; background:#000; border-radius:12px; margin-top:10px; display:none; }
@@ -97,36 +93,36 @@
 <body>
 
   <!-- LIST VIEW -->
-  <div id="listView" style="display:flex; flex-direction:column; height:100%;">
+  <div id="listView">
     <div class="hdr">
       <h1>GULF FISH ID</h1>
       <div class="sub">Can I keep it? — pick your fish</div>
     </div>
     <button class="idBtn" id="idPhotoBtn" type="button">Identify from Photo</button>
     <div id="listWrap"></div>
-    <div class="foot">Florida Gulf state waters · rules as of the 2026 season</div>
+    <div class="foot">Florida Gulf state waters rules<br>Always confirm with FWC before you keep a fish.</div>
   </div>
 
   <!-- CARD VIEW -->
   <div id="cardView">
     <div class="name" id="cName">—</div>
     <div class="sci" id="cSci">—</div>
-    <div class="verdict v-rule" id="cVerdict">
-      <div class="big" id="cVerdictBig">—</div>
-      <div class="why" id="cVerdictWhy"></div>
+    <div class="verdict keep" id="cVerdict">
+      <div class="big" id="cBig">KEEP</div>
+      <div class="why" id="cWhy">—</div>
     </div>
-    <div class="stepper" id="cStepper">
-      <span class="lbl">LENGTH</span>
-      <button class="stepBtn" id="lenDown" type="button" aria-label="Shorter">−</button>
-      <div class="lenVal"><span id="lenNum">16</span><small> in</small></div>
-      <button class="stepBtn" id="lenUp" type="button" aria-label="Longer">+</button>
+    <div class="stepper">
+      <button id="lenMinus" type="button" aria-label="Shorter">−</button>
+      <div class="len" id="lenVal">16″</div>
+      <button id="lenPlus" type="button" aria-label="Longer">+</button>
     </div>
-    <div class="rules">
+    <div class="stepLbl">your fish's length — set it and the verdict follows</div>
+    <div class="rows">
       <div class="row"><span class="k">Size rule</span><span class="v" id="cSize">—</span></div>
       <div class="row"><span class="k">Bag limit</span><span class="v" id="cBag">—</span></div>
+      <div class="row"><span class="k">Season</span><span class="v" id="cSeason">—</span></div>
     </div>
-    <div class="season" id="cSeason"></div>
-    <div class="tips" id="cTips"></div>
+    <div class="tips"><div class="th">ID TIPS</div><span id="cTips">—</span></div>
     <button class="backBtn" id="backBtn" type="button">‹ Back to fish list</button>
   </div>
 
@@ -148,110 +144,87 @@
 <script>
 (function(){
   "use strict";
-  // D-pad navigation is owned by the glasses' browser (spatial navigation):
-  // arrow keys move between controls, Enter activates. No custom handlers.
+  var FISH = (typeof FISH_DATA !== "undefined") ? FISH_DATA : [];
+  function $(id){ return document.getElementById(id); }
 
-  var FISH = window.FISH_DATA || [];
-  var $ = function(id){ return document.getElementById(id); };
+  /* ---------- verdict logic (mirrors the iOS app) ---------- */
+  function nums(s){ var m = String(s).match(/\d+(\.\d+)?/g); return m ? m.map(Number) : []; }
+  function verdict(sp, len){
+    var rule = (sp.size || "").toLowerCase();
+    if (rule.indexOf("prohibited") !== -1)
+      return { keep:false, big:"DO NOT KEEP", why:"Prohibited species — release it." };
+    if (rule.indexOf("none") === 0)
+      return { keep:true, big:"KEEP", why:"No size limit on this one." };
+    var n = nums(sp.size);
+    if (rule.indexOf("slot") !== -1 && n.length >= 2){
+      if (len < n[0]) return { keep:false, big:"RELEASE", why:"Under the slot — must be at least " + n[0] + " inches." };
+      if (len > n[1]) return { keep:false, big:"RELEASE", why:"Over the slot — must be no more than " + n[1] + " inches." };
+      return { keep:true, big:"KEEP", why:"Inside the " + n[0] + "–" + n[1] + " inch slot." };
+    }
+    if (n.length >= 1 && rule.indexOf("minimum") !== -1){
+      if (len < n[0]) return { keep:false, big:"RELEASE", why:"Too small — must be at least " + n[0] + " inches." };
+      return { keep:true, big:"KEEP", why:"At or over the " + n[0] + " inch minimum." };
+    }
+    return { keep:true, big:"CHECK RULE", why: sp.size };
+  }
+  function startLen(sp){
+    var n = nums(sp.size);
+    return n.length ? n[0] : 12;
+  }
 
-  /* Verdict logic mirrors the iPhone app's keepVerdict:
-     prohibited -> DO NOT KEEP; "none" -> KEEP, no size limit;
-     slot with 2 numbers -> keep only inside the slot;
-     number + "minimum" -> keep at or over the minimum; else no verdict. */
-  function verdictFor(sp, len){
-    var s = (sp.z || "").toLowerCase();
-    if (s.indexOf("prohibited") !== -1)
-      return { cls:"v-release", big:"DO NOT KEEP", why:"Prohibited species — release it." };
-    if (s.indexOf("none") === 0)
-      return { cls:"v-keep", big:"KEEP", why:"No size limit on this one." };
-    var nums = (s.match(/\d+(?:\.\d+)?/g) || []).map(Number);
-    if (s.indexOf("slot") !== -1 && nums.length >= 2){
-      return (len >= nums[0] && len <= nums[1])
-        ? { cls:"v-keep", big:"KEEP", why:len+" in is inside the "+nums[0]+"–"+nums[1]+" in slot." }
-        : { cls:"v-release", big:"RELEASE", why:"Slot is "+nums[0]+"–"+nums[1]+" in — "+len+" in is outside it." };
-    }
-    if (s.indexOf("minimum") !== -1 && nums.length >= 1){
-      return (len >= nums[0])
-        ? { cls:"v-keep", big:"KEEP", why:len+" in meets the "+nums[0]+" in minimum." }
-        : { cls:"v-release", big:"RELEASE", why:"Needs "+nums[0]+" in minimum — this one is "+len+" in." };
-    }
-    return { cls:"v-rule", big:"CHECK THE RULE", why:"" };
+  /* ---------- views ---------- */
+  var current = null, curLen = 12;
+
+  function showOnly(view){
+    $("listView").style.display = view === "list" ? "block" : "none";
+    $("cardView").style.display = view === "card" ? "block" : "none";
+    $("camView").style.display = view === "cam" ? "block" : "none";
+    window.scrollTo(0, 0);
   }
-  function needsStepper(sp){
-    var s = (sp.z || "").toLowerCase();
-    return s.indexOf("prohibited") === -1 && s.indexOf("none") !== 0;
+  function showList(){ current = null; showOnly("list"); }
+
+  function renderCard(){
+    var sp = current;
+    $("cName").textContent = sp.name;
+    $("cSci").textContent = sp.sci || "";
+    $("cSize").textContent = sp.size + (sp.measured && sp.measured !== "—" ? " (" + sp.measured + ")" : "");
+    $("cBag").textContent = sp.bag;
+    $("cSeason").textContent = sp.season;
+    $("cTips").textContent = sp.tips;
+    $("lenVal").textContent = curLen + "″";
+    var v = verdict(sp, curLen);
+    var box = $("cVerdict");
+    box.className = "verdict " + (v.keep ? "keep" : "release");
+    $("cBig").textContent = v.big;
+    $("cWhy").textContent = v.why;
   }
-  function startLength(sp){
-    var nums = ((sp.z || "").match(/\d+(?:\.\d+)?/g) || []).map(Number);
-    return nums.length ? nums[0] : 16;
+  function showCard(sp){
+    current = sp;
+    curLen = startLen(sp);
+    showOnly("card");
+    renderCard();
+    $("backBtn").focus();
   }
+  $("lenMinus").addEventListener("click", function(){
+    curLen = Math.max(0, curLen - 0.5); renderCard();
+  });
+  $("lenPlus").addEventListener("click", function(){
+    curLen = Math.min(120, curLen + 0.5); renderCard();
+  });
+  $("backBtn").addEventListener("click", showList);
 
   /* ---------- list ---------- */
-  var listWrap = $("listWrap");
+  var wrap = $("listWrap");
   FISH.forEach(function(sp){
     var b = document.createElement("button");
     b.type = "button";
     b.className = "fishBtn";
-    b.innerHTML = "";
-    var rule = document.createElement("span");
-    rule.className = "rule";
-    rule.textContent = sp.z;
-    var nm = document.createElement("span");
-    nm.textContent = sp.n;
-    var sci = document.createElement("span");
-    sci.className = "sci";
-    sci.textContent = sp.s;
-    b.appendChild(rule);
-    b.appendChild(nm);
-    b.appendChild(sci);
+    var rl = document.createElement("span"); rl.className = "rl"; rl.textContent = sp.size;
+    var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = sp.name;
+    var sc = document.createElement("div"); sc.className = "sc"; sc.textContent = sp.sci || "";
+    b.appendChild(rl); b.appendChild(nm); b.appendChild(sc);
     b.addEventListener("click", function(){ showCard(sp); });
-    listWrap.appendChild(b);
-  });
-
-  /* ---------- card ---------- */
-  var current = null, lengthIn = 16;
-
-  function renderVerdict(){
-    var v = verdictFor(current, lengthIn);
-    var box = $("cVerdict");
-    box.className = "verdict " + v.cls;
-    $("cVerdictBig").textContent = v.big;
-    $("cVerdictWhy").textContent = v.why;
-    $("lenNum").textContent = (lengthIn % 1 === 0) ? String(lengthIn) : lengthIn.toFixed(1);
-  }
-  function showCard(sp){
-    current = sp;
-    lengthIn = startLength(sp);
-    $("cName").textContent = sp.n;
-    $("cSci").textContent = sp.s;
-    $("cSize").textContent = sp.z + (sp.h ? " (" + sp.h + ")" : "");
-    $("cBag").textContent = sp.b;
-    $("cSeason").innerHTML = "";
-    var sb = document.createElement("b"); sb.textContent = "Season: ";
-    $("cSeason").appendChild(sb);
-    $("cSeason").appendChild(document.createTextNode(sp.e));
-    $("cTips").textContent = sp.t || "";
-    $("cStepper").style.display = needsStepper(sp) ? "flex" : "none";
-    renderVerdict();
-    $("listView").style.display = "none";
-    $("cardView").style.display = "flex";
-    $("backBtn").focus();
-  }
-  function showList(){
-    $("cardView").style.display = "none";
-    $("listView").style.display = "flex";
-  }
-  $("lenUp").addEventListener("click", function(){
-    lengthIn = Math.min(90, lengthIn + 0.5); renderVerdict();
-  });
-  $("lenDown").addEventListener("click", function(){
-    lengthIn = Math.max(0, lengthIn - 0.5); renderVerdict();
-  });
-  $("backBtn").addEventListener("click", showList);
-  document.addEventListener("keydown", function(e){
-    if (e.key !== "Escape" && e.key !== "Backspace") return;
-    if ($("camView").style.display === "flex"){ e.preventDefault(); leaveCam(); }
-    else if (current){ e.preventDefault(); showList(); }
+    wrap.appendChild(b);
   });
 
   /* ---------- camera photo ID (Phase 3b) ----------
@@ -271,18 +244,12 @@
     $("camStartBtn").style.display = "block";
   }
   function showCam(){
-    $("listView").style.display = "none";
-    $("cardView").style.display = "none";
-    $("camView").style.display = "flex";
+    showOnly("cam");
     $("guessWrap").innerHTML = "";
     camSay("");
     $("camStartBtn").focus();
   }
-  function leaveCam(){
-    stopCam();
-    $("camView").style.display = "none";
-    showList();
-  }
+  function leaveCam(){ stopCam(); showList(); }
   $("idPhotoBtn").addEventListener("click", showCam);
   $("camBackBtn").addEventListener("click", leaveCam);
   // Meta's capture rules: camera only while the screen is visible —
@@ -382,24 +349,12 @@
       b.appendChild(why);
       if (sp){
         (function(target){
-          b.addEventListener("click", function(){
-            $("camView").style.display = "none";
-            showCard(target);
-          });
+          b.addEventListener("click", function(){ stopCam(); showCard(target); });
         })(sp);
       }
       wrap.appendChild(b);
     });
   }
-
-  /* Scale the 600x600 glasses layout to fill bigger screens (phone/desktop
-     preview). On the glasses viewport it stays 1:1. */
-  function fit(){
-    var s = Math.min(window.innerWidth / 600, window.innerHeight / 600);
-    document.body.style.transform = "scale(" + s + ")";
-  }
-  window.addEventListener("resize", fit);
-  fit();
 })();
 </script>
 </body>
