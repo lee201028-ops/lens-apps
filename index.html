@@ -2,19 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=600, height=600, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Navarre Pier — Tide + Weather</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body { background:#000; color:#fff; height:100%; overflow:hidden; }
+  html {
+    display:flex; align-items:center; justify-content:center;
+    background:
+      linear-gradient(rgba(0,10,20,.62), rgba(0,10,20,.78)),
+      url("pier.jpg") center 30% / cover no-repeat #000;
+  }
   body {
     font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     display:flex; flex-direction:column; align-items:center;
     padding:12px 20px 10px; width:600px; height:600px; overflow:hidden; margin:0 auto;
+    flex:none; transform-origin:center center;
     -webkit-font-smoothing:antialiased;
-    background:
-      linear-gradient(rgba(0,10,20,.62), rgba(0,10,20,.78)),
-      url("pier.jpg") center 30% / cover no-repeat #000;
     text-shadow:0 1px 4px rgba(0,0,0,.9), 0 0 12px rgba(0,0,0,.7);
   }
   .hdr { text-align:center; }
@@ -349,6 +353,15 @@
         else if(rs.some(function(x){return x==="e";})) fail("Some data didn't load — showing what we got.");
       });
   }
+
+  // Scale the 600x600 glasses layout to fill bigger screens (Safari/phone).
+  // On the glasses viewport it stays 1:1.
+  function fit(){
+    var s=Math.min(window.innerWidth/600, window.innerHeight/600);
+    document.body.style.transform="scale("+s+")";
+  }
+  window.addEventListener("resize",fit);
+  fit();
 
   refresh();
   setInterval(refresh, 10*60*1000);
