@@ -245,14 +245,55 @@
     var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     return months[+m[2]-1]+" "+(+m[3]);
   }
-  function renderFlag(flag,date){
+  function renderFlag(flag,date,est){
     var info=FLAGS[flag]||
       {cls:"f-unknown",name:String(flag).toUpperCase().replace(/-/g," ")+" FLAG",sub:"See lifeguard report"};
     var b=$("flagBanner");
     b.className="flagbanner "+info.cls;
-    $("flagName").textContent=info.name;
-    $("flagSub").textContent=info.sub;
-    $("flagDate").textContent=date?("posted "+fmtFlagDate(date)):"";
+    if(est){
+      $("flagName").textContent="EST. "+info.name;
+      $("flagSub").textContent=est.risk+" rip-current risk "+est.when+" — NWS estimate";
+      $("flagDate").textContent="official flag: Navarre Beach Lifeguards";
+    }else{
+      $("flagName").textContent=info.name;
+      $("flagSub").textContent=info.sub;
+      $("flagDate").textContent=date?("posted "+fmtFlagDate(date)):"";
+    }
+  }
+  // Estimated flag from the NWS Mobile surf zone forecast (SRF).
+  // The lifeguards post the official flag on Facebook only; rip-current
+  // risk is what the flag is based on: Low=green, Moderate=yellow, High=red.
+  function loadEstimatedFlag(){
+    var url="https://api.weather.gov/products/types/SRF/locations/MOB/latest";
+    return fetch(url).then(function(r){ if(!r.ok) throw 0; return r.json(); })
+    .then(function(d){
+      var text=d.productText||"";
+      var sections=text.split(/\$\$/);
+      var sec=null;
+      for(var i=0;i<sections.length;i++){
+        if(/FLZ/.test(sections[i]) && /Navarre Beach/.test(sections[i])){ sec=sections[i]; break; }
+      }
+      if(!sec) throw 0;
+      var periods=[], m, re=/^\.([A-Z][A-Z ]*)\.\.\./gm, heads=[];
+      while((m=re.exec(sec))!==null) heads.push({name:m[1].trim(), idx:m.index});
+      for(var h=0;h<heads.length;h++){
+        var body=sec.slice(heads[h].idx, h+1<heads.length?heads[h+1].idx:sec.length);
+        var rm=/Rip Current Risk\*\.+(Low|Moderate|High)/.exec(body) ||
+               /(Low|Moderate|High) rip current risk/i.exec(body);
+        if(rm) periods.push({name:heads[h].name, risk:rm[1].toLowerCase()});
+      }
+      if(!periods.length) throw 0;
+      var hour=+new Intl.DateTimeFormat("en-US",{timeZone:TZ,hour:"numeric",hour12:false}).format(new Date())%24;
+      var pick=periods[0];
+      if(hour>=17){
+        for(var p=0;p<periods.length;p++){
+          if(periods[p].name==="TONIGHT"){ pick=periods[p]; break; }
+        }
+      }
+      var flag=pick.risk==="high"?"red":(pick.risk==="moderate"?"yellow":"green");
+      var when=pick.name==="TODAY"?"today":(pick.name==="TONIGHT"?"tonight":pick.name.toLowerCase());
+      renderFlag(flag,"",{risk:pick.risk.charAt(0).toUpperCase()+pick.risk.slice(1), when:when});
+    });
   }
   function todayISO(){
     return new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -281,11 +322,13 @@
       return Promise.resolve();
     }
     markActiveDot(null);
-    return fetch("flag.json?nocache="+Date.now()).then(function(r){
-      if(!r.ok) throw 0; return r.json();
-    }).then(function(dd){
-      renderFlag(dd.flag||"unknown", dd.date||"");
-    }).catch(function(){ renderFlag("unknown",""); });
+    return loadEstimatedFlag().catch(function(){
+      return fetch("flag.json?nocache="+Date.now()).then(function(r){
+        if(!r.ok) throw 0; return r.json();
+      }).then(function(dd){
+        renderFlag(dd.flag||"unknown", dd.date||"");
+      }).catch(function(){ renderFlag("unknown",""); });
+    });
   }
 
   var fdots=document.querySelectorAll(".fdot");
