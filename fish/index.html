@@ -287,6 +287,15 @@
   var STATE_ORDER = ["FL", "AL", "MS", "LA", "TX"];
   function $(id){ return document.getElementById(id); }
 
+  // Search normalization: dictation loves adding punctuation ("red
+  // snapper."), so matching ignores punctuation and case and treats
+  // any run of spaces as one. Query and names go through the same
+  // normalizer, so "red snapper." finds Red Snapper — and plain "red"
+  // finds every fish with red in its name.
+  function norm(s){
+    return String(s || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  }
+
   /* ---------- selected state ----------
      No default (Andrew's ruling): until the wearer picks, the picker
      shows instead of the list. The pick is kept in localStorage when
@@ -302,6 +311,7 @@
     FISH = SPECIES.map(function(sp){
       var r = rules[sp.id] || ["None — no size limit", "—", "", ""];
       return { id: sp.id, name: sp.n, sci: sp.s, tips: sp.t,
+               nn: norm(sp.n), ns: norm(sp.s),
                size: r[0], measured: r[1], bag: r[2], season: r[3] };
     });
   }
@@ -423,10 +433,9 @@
     $("listFoot").appendChild(document.createTextNode(
       "Always confirm with " + st.agency + " before you keep a fish."));
 
-    var q = ($("fishSearch").value || "").trim().toLowerCase();
+    var q = norm($("fishSearch").value);
     var shown = FISH.filter(function(sp){
-      return !q || sp.name.toLowerCase().indexOf(q) !== -1 ||
-             (sp.sci || "").toLowerCase().indexOf(q) !== -1;
+      return !q || sp.nn.indexOf(q) !== -1 || sp.ns.indexOf(q) !== -1;
     });
     $("clearSearch").style.display = q ? "block" : "none";
     $("noMatch").style.display = (q && !shown.length) ? "block" : "none";
@@ -461,6 +470,13 @@
      voice-to-text drive it. Typing filters the list live; Clear wipes
      the box and brings the full list back. */
   $("fishSearch").addEventListener("input", renderList);
+  $("fishSearch").addEventListener("keydown", function(e){
+    if (e.key === "Enter"){
+      e.preventDefault();
+      renderList();
+      $("fishSearch").blur();
+    }
+  });
   $("clearSearch").addEventListener("click", function(){
     $("fishSearch").value = "";
     renderList();
