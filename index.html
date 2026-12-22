@@ -12,31 +12,36 @@
     display:flex; flex-direction:column; align-items:center;
     padding:12px 20px 10px; width:600px; height:600px; overflow:hidden; margin:0 auto;
     -webkit-font-smoothing:antialiased;
+    background:
+      linear-gradient(rgba(0,10,20,.62), rgba(0,10,20,.78)),
+      url("pier.jpg") center 30% / cover no-repeat #000;
+    text-shadow:0 1px 4px rgba(0,0,0,.9), 0 0 12px rgba(0,0,0,.7);
   }
   .hdr { text-align:center; }
   .hdr h1 { font-size:24px; letter-spacing:3px; color:#7fd4ff; font-weight:700; }
-  .hdr .asof { font-size:16px; color:#888; margin-top:2px; }
+  .hdr .asof { font-size:16px; color:#cfd8e3; margin-top:2px; }
   .tide { text-align:center; margin-top:6px; }
   .tide .dir { font-size:26px; font-weight:700; letter-spacing:1px; }
   .tide .dir.up { color:#3dff7a; }
   .tide .dir.down { color:#ff9d3d; }
   .tide .h { font-size:58px; font-weight:800; line-height:1.05; }
-  .tide .h small { font-size:26px; font-weight:600; color:#aaa; }
+  .tide .h small { font-size:26px; font-weight:600; color:#d5dde6; }
   .next { display:flex; gap:14px; justify-content:center; margin-top:6px; width:100%; }
   .next .box {
-    flex:1; border:2px solid #2a2a2a; border-radius:12px; padding:6px 6px; text-align:center;
+    flex:1; border:2px solid rgba(255,255,255,.35); border-radius:12px; padding:6px 6px; text-align:center;
+    background:rgba(0,15,30,.45);
   }
-  .next .lbl { font-size:15px; color:#999; letter-spacing:2px; }
+  .next .lbl { font-size:15px; color:#cfd8e3; letter-spacing:2px; }
   .next .val { font-size:34px; font-weight:800; }
-  .next .val small { font-size:18px; color:#aaa; }
+  .next .val small { font-size:18px; color:#d5dde6; }
   .next .tm { font-size:21px; color:#7fd4ff; }
   .grid {
     display:grid; grid-template-columns:1fr 1fr; gap:6px 18px;
     width:100%; margin-top:8px;
   }
   .cell { display:flex; justify-content:space-between; align-items:baseline;
-    border-top:1px solid #222; padding:5px 2px; font-size:24px; }
-  .cell .k { color:#999; font-size:20px; }
+    border-top:1px solid rgba(255,255,255,.25); padding:5px 2px; font-size:24px; }
+  .cell .k { color:#cfd8e3; font-size:20px; }
   .cell .v { font-weight:700; }
   .flagbanner {
     width:100%; margin-top:10px; border-radius:14px; padding:10px 16px;
@@ -57,7 +62,7 @@
   }
   .flagsrc:focus, .flagsrc:focus-visible { outline:5px solid #ffd60a; outline-offset:3px; }
   .flagset { display:flex; align-items:center; justify-content:center; gap:12px; margin-top:10px; }
-  .flagsetlbl { font-size:18px; color:#999; letter-spacing:1px; }
+  .flagsetlbl { font-size:18px; color:#cfd8e3; letter-spacing:1px; }
   .fdot { width:44px; height:44px; border-radius:50%; border:3px solid #444; padding:0; cursor:pointer; }
   .fdot.f-green { background:#0a8a3c; }
   .fdot.f-yellow { background:#ffd60a; }
