@@ -46,7 +46,7 @@
 </head>
 <body>
   <h1>99 Balls — Test Build</h1>
-  <div class="sub">Aim, let go to shoot. Break the numbered circles before they reach the bottom.<br><span style="color:#60a5fa;">Harder build v10 — faster balls, half-size paddle</span></div>
+  <div class="sub">Aim, let go to shoot. Break the numbered circles before they reach the bottom.<br><span style="color:#60a5fa;">Build v11 — medium speed, half-size paddle</span></div>
 
   <div class="hud">
     <div>Score <b id="score">0</b></div>
@@ -241,8 +241,8 @@ function update(){
     if (ballsToLaunch > 0){
       spawnTimer--;
       if (spawnTimer <= 0){
-        balls.push({ x: launcherX, y: FLOOR, vx: Math.cos(launchAngle)*7, vy: Math.sin(launchAngle)*7, active:true, firstLandX:null });
-        ballsToLaunch--; spawnTimer = 8;
+        balls.push({ x: launcherX, y: FLOOR, vx: Math.cos(launchAngle)*6, vy: Math.sin(launchAngle)*6, active:true, firstLandX:null });
+        ballsToLaunch--; spawnTimer = 9;
       }
     }
     let anyActive = false;
@@ -257,7 +257,7 @@ function update(){
       // Pong paddle: catch a falling ball and send it back up — run keeps going
       if (b.vy > 0 && b.y + BALL_R >= FLOOR && b.y - BALL_R <= FLOOR + PADDLE_H && Math.abs(b.x - paddleX) <= PADDLE_W/2 + BALL_R){
         const rel = Math.max(-1, Math.min(1, (b.x - paddleX) / (PADDLE_W/2)));
-        const speed = 7;
+        const speed = 6;
         b.vx = rel * 4.2;
         b.vy = -Math.sqrt(Math.max(1, speed*speed - b.vx*b.vx));
         b.y = FLOOR - BALL_R;
