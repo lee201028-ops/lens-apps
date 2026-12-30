@@ -46,7 +46,7 @@
 </head>
 <body>
   <h1>99 Balls — Test Build</h1>
-  <div class="sub">Aim, let go to shoot. Break the numbered circles before they reach the bottom.<br><span style="color:#60a5fa;">Build v11 — medium speed, half-size paddle</span></div>
+  <div class="sub">Aim, let go to shoot. Break the numbered circles before they reach the bottom.<br><span style="color:#60a5fa;">Build v12 — paddle catches speed the ball up</span></div>
 
   <div class="hud">
     <div>Score <b id="score">0</b></div>
@@ -91,6 +91,8 @@ const BALL_R = 7, CIRCLE_R = 27;
 let score, round, ballCount, launcherX, targets, balls, shooting, aiming, aimAngle, spawnTimer, ballsToLaunch, launchAngle, gameOver;
 let paddleX = W/2;
 const PADDLE_W = 39, PADDLE_H = 12;
+const BASE_SPEED = 6;
+let ballSpeed = BASE_SPEED; // ramps up +0.5 per paddle catch (cap 11); resets to base on start over
 let awardOpen = false;
 const MILESTONES = [
   { at: 25, text: "Congrats, you hit 25 and you now get to do an extra dorm today." },
@@ -151,7 +153,7 @@ function colorFor(hp){
   return '#a855f7';
 }
 function reset(){
-  score = 0; round = 1; ballCount = 1; launcherX = W/2; paddleX = W/2;
+  score = 0; round = 1; ballCount = 1; launcherX = W/2; paddleX = W/2; ballSpeed = BASE_SPEED;
   targets = []; balls = []; shooting = false; aiming = false; gameOver = false;
   spawnTimer = 0; ballsToLaunch = 0;
   milestonesShown = new Set(); awardOpen = false; awardEl.style.display = 'none';
@@ -241,7 +243,7 @@ function update(){
     if (ballsToLaunch > 0){
       spawnTimer--;
       if (spawnTimer <= 0){
-        balls.push({ x: launcherX, y: FLOOR, vx: Math.cos(launchAngle)*6, vy: Math.sin(launchAngle)*6, active:true, firstLandX:null });
+        balls.push({ x: launcherX, y: FLOOR, vx: Math.cos(launchAngle)*ballSpeed, vy: Math.sin(launchAngle)*ballSpeed, active:true, firstLandX:null });
         ballsToLaunch--; spawnTimer = 9;
       }
     }
@@ -255,12 +257,21 @@ function update(){
       if (b.x > W - BALL_R){ b.x = W - BALL_R; b.vx *= -1; }
       if (b.y < BALL_R){ b.y = BALL_R; b.vy *= -1; }
       // Pong paddle: catch a falling ball and send it back up — run keeps going
+      // Every paddle catch speeds the game up a step (+0.5, capped at 11);
+      // ballSpeed resets to BASE_SPEED when a new game starts over
       if (b.vy > 0 && b.y + BALL_R >= FLOOR && b.y - BALL_R <= FLOOR + PADDLE_H && Math.abs(b.x - paddleX) <= PADDLE_W/2 + BALL_R){
+        ballSpeed = Math.min(11, ballSpeed + 0.5);
         const rel = Math.max(-1, Math.min(1, (b.x - paddleX) / (PADDLE_W/2)));
-        const speed = 6;
-        b.vx = rel * 4.2;
+        const speed = ballSpeed;
+        b.vx = rel * speed * 0.7;
         b.vy = -Math.sqrt(Math.max(1, speed*speed - b.vx*b.vx));
         b.y = FLOOR - BALL_R;
+        // bring every other flying ball up to the new speed, same direction
+        for (const ob of balls){
+          if (ob === b || !ob.active) continue;
+          const m = Math.hypot(ob.vx, ob.vy);
+          if (m > 0.01){ ob.vx = ob.vx/m*speed; ob.vy = ob.vy/m*speed; }
+        }
       } else if (b.y >= FLOOR + 22){
         b.active = false;
         if (firstLand === null) firstLand = b.x;
