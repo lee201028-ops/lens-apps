@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>99 Balls — Test Build</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #111827; color: #f9fafb; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 12px;
+    -webkit-user-select: none; user-select: none; touch-action: none;
+  }
+  h1 { font-size: 20px; font-weight: 700; margin: 4px 0 2px; }
+  .sub { color: #9ca3af; font-size: 13px; margin-bottom: 10px; text-align: center; }
+  .hud {
+    width: min(92vw, 420px); display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px; font-size: 15px;
+  }
+  .hud b { font-size: 18px; }
+  button {
+    background: #2563eb; color: white; border: 0; border-radius: 999px;
+    padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  button:active { transform: scale(.97); }
+  #wrap { position: relative; width: min(92vw, 420px); }
+  canvas {
+    width: 100%; height: auto; display: block; background: #0b1220;
+    border: 1px solid #374151; border-radius: 14px; touch-action: none;
+  }
+  #overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 10px; background: rgba(0,0,0,.72); border-radius: 14px; text-align: center; padding: 20px;
+  }
+  #overlay h2 { font-size: 28px; }
+  #overlay p { color: #d1d5db; }
+  #award {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    flex-direction: column; gap: 14px; background: rgba(0,0,0,.78); border-radius: 14px; text-align: center; padding: 24px;
+    z-index: 5;
+  }
+  #award h2 { font-size: 24px; color: #fbbf24; }
+  #award p { color: #f9fafb; font-size: 19px; line-height: 1.45; }
+  .hint { color:#9ca3af; font-size:13px; margin-top:10px; text-align:center; max-width:420px; line-height:1.45; }
+</style>
+</head>
+<body>
+  <h1>99 Balls — Test Build</h1>
+  <div class="sub">Aim, let go to shoot. Break the numbered circles before they reach the bottom.</div>
+
+  <div class="hud">
+    <div>Score <b id="score">0</b></div>
+    <div>Round <b id="round">1</b></div>
+    <div>Balls <b id="balls">1</b></div>
+    <button id="restartTop">Restart</button>
+  </div>
+
+  <div id="wrap">
+    <canvas id="game" width="420" height="640"></canvas>
+    <div id="overlay">
+      <h2>Game Over</h2>
+      <p>Too bad, you lost. You're banished to the infirmary to bathe that one guy yelling all the time.</p>
+      <p id="finalText">Score: 0</p>
+      <button id="restart">Play Again</button>
+    </div>
+    <div id="award">
+      <h2>Award</h2>
+      <p id="awardText"></p>
+      <button id="awardClose">Keep Playing</button>
+    </div>
+  </div>
+
+  <div style="margin-top:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center;">
+    <span style="color:#9ca3af; font-size:13px;">Test awards:</span>
+    <button class="previewBtn" data-at="25">See 25</button>
+    <button class="previewBtn" data-at="50">See 50</button>
+    <button class="previewBtn" data-at="75">See 75</button>
+    <button class="previewBtn" data-at="100">See 100</button>
+    <button class="previewBtn" data-at="125">See 125</button>
+  </div>
+
+  <div class="hint">Mouse or finger: drag to aim, release to fire.<br>Slide left / right to move the blue paddle at the bottom — catch a falling ball on it to send it back up and keep your run going. Miss it and that ball is done.<br>Hit the green <b>+</b> circles to get extra balls.</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const COLS = 6, CELL = W / COLS, TOP = 10, FLOOR = H - 46;
+const BALL_R = 7, CIRCLE_R = 27;
+
+let score, round, ballCount, launcherX, targets, balls, shooting, aiming, aimAngle, spawnTimer, ballsToLaunch, launchAngle, gameOver;
+let paddleX = W/2;
+const PADDLE_W = 78, PADDLE_H = 12;
+let awardOpen = false;
+const MILESTONES = [
+  { at: 25, text: "Congrats, you hit 25 and you now get to do an extra dorm today." },
+  { at: 50, text: "Congrats, you hit 50 — you get to do an extra dorm today plus pass KOP." },
+  { at: 75, text: "Oh man, you're good. Centurion is going to let you do work of three people today plus the KOP. Keep up the good work." },
+  { at: 100, text: "You are doing so well that you get all the previous awards plus no EXTRA PAY." },
+  { at: 125, text: "It's your lucky day — a dorm of your choosing gets a PREA." }
+];
+let milestonesShown = new Set();
+const awardEl = document.getElementById('award');
+const awardTextEl = document.getElementById('awardText');
+function checkMilestones(){
+  if (awardOpen) return;
+  for (const m of MILESTONES){
+    if (score >= m.at && !milestonesShown.has(m.at)){
+      milestonesShown.add(m.at);
+      awardTextEl.textContent = m.text;
+      awardEl.style.display = 'flex';
+      awardOpen = true;
+      aiming = false;
+      return;
+    }
+  }
+}
+let awardIsPreview = false;
+function closeAward(){
+  awardEl.style.display = 'none';
+  awardOpen = false;
+  if (awardIsPreview){ awardIsPreview = false; return; }
+  checkMilestones();
+}
+document.getElementById('awardClose').onclick = closeAward;
+awardEl.addEventListener('click', (e) => { if (e.target === awardEl) closeAward(); });
+document.querySelectorAll('.previewBtn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const m = MILESTONES.find(x => x.at === Number(btn.dataset.at));
+    if (!m) return;
+    awardIsPreview = true;
+    awardTextEl.textContent = m.text;
+    awardEl.style.display = 'flex';
+    awardOpen = true;
+    aiming = false;
+  });
+});
+
+const scoreEl = document.getElementById('score');
+const roundEl = document.getElementById('round');
+const ballsEl = document.getElementById('balls');
+const overlay = document.getElementById('overlay');
+const finalText = document.getElementById('finalText');
+
+function rand(min, max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function colorFor(hp){
+  if (hp < 5) return '#22c55e';
+  if (hp < 10) return '#eab308';
+  if (hp < 20) return '#f97316';
+  if (hp < 35) return '#ef4444';
+  return '#a855f7';
+}
+function reset(){
+  score = 0; round = 1; ballCount = 1; launcherX = W/2; paddleX = W/2;
+  targets = []; balls = []; shooting = false; aiming = false; gameOver = false;
+  spawnTimer = 0; ballsToLaunch = 0;
+  milestonesShown = new Set(); awardOpen = false; awardEl.style.display = 'none';
+  overlay.style.display = 'none';
+  addRow(true);
+  updateHud(); draw();
+}
+function updateHud(){
+  scoreEl.textContent = score;
+  roundEl.textContent = round;
+  ballsEl.textContent = ballCount;
+}
+function addRow(first=false){
+  if (!first){
+    for (const t of targets) t.y += CELL;
+  }
+  // game over check after descending
+  for (const t of targets){
+    if (t.type === 'circle' && t.y + CIRCLE_R >= FLOOR){ endGame(); return; }
+  }
+  const cols = [...Array(COLS).keys()];
+  // shuffle
+  for (let i = cols.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [cols[i],cols[j]]=[cols[j],cols[i]]; }
+  const n = rand(2,4);
+  let idx = 0;
+  for (let k=0;k<n;k++){
+    const c = cols[idx++];
+    // hp: sometimes double round for a tough one
+    let hp = rand(Math.max(1, round-1), round+2);
+    if (Math.random() < 0.22) hp = round * 2;
+    targets.push({type:'circle', x: c*CELL + CELL/2, y: TOP + CIRCLE_R + 4, hp: hp});
+  }
+  // extra ball pickup most rounds
+  if (Math.random() < 0.85 && idx < COLS){
+    const c = cols[idx++];
+    targets.push({type:'plus', x: c*CELL + CELL/2, y: TOP + CIRCLE_R + 4, hp: 1});
+  }
+}
+function endGame(){
+  gameOver = true;
+  finalText.textContent = 'Score: ' + score + '  •  Rounds: ' + round + '  •  Balls: ' + ballCount;
+  overlay.style.display = 'flex';
+}
+function pointerPos(e){
+  const r = canvas.getBoundingClientRect();
+  const src = e.touches ? e.touches[0] : e;
+  return { x: (src.clientX - r.left) * (W / r.width), y: (src.clientY - r.top) * (H / r.height) };
+}
+function setAim(e){
+  if (shooting || gameOver || awardOpen) return;
+  const p = pointerPos(e);
+  const dx = p.x - launcherX, dy = p.y - FLOOR;
+  let a = Math.atan2(dy, dx);
+  // only aim upward
+  if (a > -0.15) a = -0.15;
+  if (a < -Math.PI + 0.15) a = -Math.PI + 0.15;
+  // Actually clamp to upward hemisphere
+  if (a > 0) a = (dx >= 0 ? -0.15 : -Math.PI + 0.15);
+  aimAngle = a; aiming = true;
+}
+function startShot(){
+  if (!aiming || shooting || gameOver || awardOpen) return;
+  aiming = false; shooting = true;
+  launchAngle = aimAngle;
+  ballsToLaunch = ballCount;
+  balls = [];
+  spawnTimer = 0;
+}
+function movePaddle(e){
+  const p = pointerPos(e);
+  paddleX = Math.max(PADDLE_W/2, Math.min(W - PADDLE_W/2, p.x));
+  if (!shooting) launcherX = paddleX;
+}
+canvas.addEventListener('mousedown', e => { movePaddle(e); setAim(e); });
+canvas.addEventListener('mousemove', e => { movePaddle(e); if (e.buttons && !shooting) setAim(e); });
+canvas.addEventListener('mouseup', startShot);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); movePaddle(e); setAim(e); }, {passive:false});
+canvas.addEventListener('touchmove', e => { e.preventDefault(); movePaddle(e); setAim(e); }, {passive:false});
+canvas.addEventListener('touchend', e => { e.preventDefault(); startShot(); }, {passive:false});
+
+document.getElementById('restart').onclick = reset;
+document.getElementById('restartTop').onclick = reset;
+
+function update(){
+  if (awardOpen) return;
+  if (shooting){
+    if (ballsToLaunch > 0){
+      spawnTimer--;
+      if (spawnTimer <= 0){
+        balls.push({ x: launcherX, y: FLOOR, vx: Math.cos(launchAngle)*5, vy: Math.sin(launchAngle)*5, active:true, firstLandX:null });
+        ballsToLaunch--; spawnTimer = 10;
+      }
+    }
+    let anyActive = false;
+    let firstLand = null;
+    for (const b of balls){
+      if (!b.active) continue;
+      anyActive = true;
+      b.x += b.vx; b.y += b.vy;
+      if (b.x < BALL_R){ b.x = BALL_R; b.vx *= -1; }
+      if (b.x > W - BALL_R){ b.x = W - BALL_R; b.vx *= -1; }
+      if (b.y < BALL_R){ b.y = BALL_R; b.vy *= -1; }
+      // Pong paddle: catch a falling ball and send it back up — run keeps going
+      if (b.vy > 0 && b.y + BALL_R >= FLOOR && b.y - BALL_R <= FLOOR + PADDLE_H && Math.abs(b.x - paddleX) <= PADDLE_W/2 + BALL_R){
+        const rel = Math.max(-1, Math.min(1, (b.x - paddleX) / (PADDLE_W/2)));
+        const speed = 5;
+        b.vx = rel * 4.2;
+        b.vy = -Math.sqrt(Math.max(1, speed*speed - b.vx*b.vx));
+        b.y = FLOOR - BALL_R;
+      } else if (b.y >= FLOOR + 22){
+        b.active = false;
+        if (firstLand === null) firstLand = b.x;
+        continue;
+      }
+      // collisions
+      for (let i = targets.length-1; i >= 0; i--){
+        const t = targets[i];
+        const dx = b.x - t.x, dy = b.y - t.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = t.type === 'plus' ? BALL_R + 13 : BALL_R + CIRCLE_R;
+        if (dist < minDist && dist > 0.01){
+          if (t.type === 'plus'){
+            targets.splice(i,1); ballCount++; updateHud();
+            break;
+          } else {
+            // reflect along normal
+            const nx = dx/dist, ny = dy/dist;
+            const dot = b.vx*nx + b.vy*ny;
+            if (dot < 0){
+              b.vx -= 2*dot*nx; b.vy -= 2*dot*ny;
+            }
+            // push out
+            b.x = t.x + nx*minDist; b.y = t.y + ny*minDist;
+            t.hp--; score++;
+            if (t.hp <= 0) targets.splice(i,1);
+            updateHud(); checkMilestones();
+            break;
+          }
+        }
+      }
+    }
+    // check if shot finished
+    const stillFlying = balls.some(b => b.active);
+    if (ballsToLaunch === 0 && !stillFlying && shooting){
+      launcherX = paddleX;
+      // find first landed from balls array if needed
+      shooting = false; balls = [];
+      if (!gameOver){
+        round++; addRow(); updateHud();
+      }
+    }
+  }
+}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  // floor line
+  ctx.strokeStyle = '#374151'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0,FLOOR+BALL_R+2); ctx.lineTo(W,FLOOR+BALL_R+2); ctx.stroke();
+
+  // targets
+  for (const t of targets){
+    if (t.type === 'plus'){
+      ctx.beginPath(); ctx.arc(t.x,t.y,13,0,Math.PI*2);
+      ctx.fillStyle = '#052e16'; ctx.fill();
+      ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#22c55e'; ctx.font = 'bold 18px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('+', t.x, t.y+1);
+      // small ball icon
+      ctx.beginPath(); ctx.arc(t.x,t.y,5,0,Math.PI*2); ctx.strokeStyle='#22c55e'; ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(t.x,t.y,CIRCLE_R,0,Math.PI*2);
+      ctx.fillStyle = colorFor(t.hp); ctx.fill();
+      ctx.fillStyle = '#111827'; ctx.font = 'bold 17px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(t.hp, t.x, t.y);
+    }
+  }
+  // aim guide — full path, bending off walls and off the first circles it would hit
+  if (aiming && !shooting){
+    ctx.save();
+    ctx.fillStyle = 'rgba(249,250,251,.85)';
+    let x = launcherX, y = FLOOR;
+    let vx = Math.cos(aimAngle), vy = Math.sin(aimAngle);
+    let distSinceDot = 0, cooldown = 0, travelled = 0;
+    const maxTravel = 1100; // long enough to reach the top and bend back
+    while (travelled < maxTravel){
+      x += vx*4; y += vy*4; travelled += 4; distSinceDot += 4;
+      if (cooldown > 0) cooldown--;
+      // bend off side walls / top
+      if (x < BALL_R){ x = BALL_R; vx *= -1; }
+      if (x > W - BALL_R){ x = W - BALL_R; vx *= -1; }
+      if (y < BALL_R){ y = BALL_R; vy *= -1; }
+      if (y >= FLOOR) break;
+      // bend off a numbered circle
+      if (cooldown === 0){
+        let bent = false;
+        for (const t of targets){
+          if (t.type !== 'circle') continue;
+          const dx = x - t.x, dy = y - t.y;
+          const d = Math.hypot(dx, dy);
+          const minDist = BALL_R + CIRCLE_R;
+          if (d < minDist && d > 0.01){
+            const nx = dx/d, ny = dy/d;
+            const dot = vx*nx + vy*ny;
+            if (dot < 0){
+              vx -= 2*dot*nx; vy -= 2*dot*ny;
+              x = t.x + nx*minDist; y = t.y + ny*minDist;
+              cooldown = 8; bent = true;
+            }
+            break;
+          }
+        }
+        if (bent) { /* continue along new direction */ }
+      }
+      if (distSinceDot >= 14){
+        distSinceDot = 0;
+        ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  // flying balls
+  ctx.fillStyle = '#f9fafb';
+  for (const b of balls){
+    if (!b.active) continue;
+    ctx.beginPath(); ctx.arc(b.x,b.y,BALL_R,0,Math.PI*2); ctx.fill();
+  }
+  // Pong paddle at the bottom — slide mouse / finger left-right to move it
+  ctx.save();
+  ctx.fillStyle = '#06b6d4';
+  ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 1;
+  const px = paddleX - PADDLE_W/2, py = FLOOR;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(px, py, PADDLE_W, PADDLE_H, 6); else ctx.rect(px, py, PADDLE_W, PADDLE_H);
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+  // launcher ball + count
+  if (!shooting && !gameOver){
+    ctx.beginPath(); ctx.arc(launcherX,FLOOR-BALL_R-2,BALL_R,0,Math.PI*2); ctx.fillStyle='#f9fafb'; ctx.fill();
+    if (ballCount > 1){
+      ctx.fillStyle='#d1d5db'; ctx.font='13px system-ui'; ctx.textAlign='left'; ctx.textBaseline='middle';
+      ctx.fillText('x'+ballCount, launcherX+12, FLOOR-BALL_R-2);
+    }
+  }
+}
+function loop(){ update(); draw(); requestAnimationFrame(loop); }
+reset(); loop();
+</script>
+</body>
+</html>
