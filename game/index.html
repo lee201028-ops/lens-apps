@@ -70,15 +70,6 @@
     </div>
   </div>
 
-  <div style="margin-top:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:center;">
-    <span style="color:#9ca3af; font-size:13px;">Test awards:</span>
-    <button class="previewBtn" data-at="25">See 25</button>
-    <button class="previewBtn" data-at="50">See 50</button>
-    <button class="previewBtn" data-at="75">See 75</button>
-    <button class="previewBtn" data-at="100">See 100</button>
-    <button class="previewBtn" data-at="125">See 125</button>
-  </div>
-
   <div class="hint">Mouse or finger: drag to aim, release to fire.<br>Slide left / right to move the blue paddle at the bottom — catch a falling ball on it to send it back up and keep your run going. Miss it and that ball is done.<br>Hit the green <b>+</b> circles to get extra balls.</div>
 
 <script>
@@ -126,17 +117,7 @@ function closeAward(){
 }
 document.getElementById('awardClose').onclick = closeAward;
 awardEl.addEventListener('click', (e) => { if (e.target === awardEl) closeAward(); });
-document.querySelectorAll('.previewBtn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const m = MILESTONES.find(x => x.at === Number(btn.dataset.at));
-    if (!m) return;
-    awardIsPreview = true;
-    awardTextEl.textContent = m.text;
-    awardEl.style.display = 'flex';
-    awardOpen = true;
-    aiming = false;
-  });
-});
+
 
 const scoreEl = document.getElementById('score');
 const roundEl = document.getElementById('round');
