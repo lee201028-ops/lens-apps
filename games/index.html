@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background:#0f172a; color:#f9fafb; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; min-height:100vh; }
+  header { padding: 28px 16px 10px; text-align:center; }
+  header h1 { font-size: 32px; }
+  header p { color:#9ca3af; margin-top:6px; }
+  .search { display:flex; justify-content:center; padding: 14px 16px 4px; }
+  .search input {
+    width:min(92vw,480px); padding:11px 16px; border-radius:999px; border:1px solid #374151;
+    background:#111827; color:#f9fafb; font-size:15px; outline:none;
+  }
+  .search input:focus { border-color:#2563eb; }
+  .grid {
+    display:grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap:14px; padding:20px 16px 32px; max-width:960px; margin:0 auto;
+  }
+  .card {
+    background:#1f2937; border:1px solid #374151; border-radius:14px; padding:16px;
+    text-decoration:none; color:#f9fafb; display:flex; flex-direction:column; gap:8px; min-height:150px;
+  }
+  .card:hover { border-color:#2563eb; transform: translateY(-2px); }
+  .card .thumb {
+    height:74px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    background: radial-gradient(circle at 30% 35%, #a855f7 0 14px, transparent 15px),
+                radial-gradient(circle at 65% 55%, #f97316 0 12px, transparent 13px),
+                radial-gradient(circle at 45% 70%, #22c55e 0 10px, transparent 11px),
+                #0b1220;
+    font-size:26px;
+  }
+  .card h2 { font-size:17px; }
+  .card p { color:#9ca3af; font-size:13px; line-height:1.4; flex:1; }
+  .card .play { color:#60a5fa; font-weight:700; font-size:14px; }
+  .card.soon { opacity:.55; pointer-events:none; }
+  .card.soon .thumb { background:#111827; color:#6b7280; }
+  footer { text-align:center; color:#6b7280; font-size:12px; padding:0 16px 24px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>My Games</h1>
+    <p>Simple browser games — just click and play. Nothing to install.</p>
+  </header>
+
+  <div class="search">
+    <input id="q" type="text" placeholder="Search games...">
+  </div>
+
+  <div class="grid" id="grid">
+    <a class="card" href="https://lee201028-ops.github.io/lens-apps/game/" data-name="99 balls test paddle awards">
+      <div class="thumb">🎯</div>
+      <h2>99 Balls — Test</h2>
+      <p>Aim, shoot, break the numbered circles. Catch balls on the paddle to keep your run going. Awards at 25, 50, 75, 100 and 125.</p>
+      <span class="play">Play →</span>
+    </a>
+
+    <div class="card soon">
+      <div class="thumb">?</div>
+      <h2>Coming Soon</h2>
+      <p>The next game we make lands here.</p>
+      <span class="play">Not yet</span>
+    </div>
+
+    <div class="card soon">
+      <div class="thumb">?</div>
+      <h2>Coming Soon</h2>
+      <p>The next game we make lands here.</p>
+      <span class="play">Not yet</span>
+    </div>
+  </div>
+
+  <footer>More games get added as we build them.</footer>
+
+<script>
+  const q = document.getElementById('q');
+  const cards = [...document.querySelectorAll('.card')];
+  q.addEventListener('input', () => {
+    const term = q.value.trim().toLowerCase();
+    for (const c of cards){
+      const name = (c.dataset.name || c.querySelector('h2').textContent).toLowerCase();
+      c.style.display = (!term || name.includes(term)) ? '' : 'none';
+    }
+  });
+</script>
+</body>
+</html>
