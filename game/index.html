@@ -179,9 +179,9 @@ function addRow(first=false){
   let idx = 0;
   for (let k=0;k<n;k++){
     const c = cols[idx++];
-    // hp: sometimes double round for a tough one
-    let hp = rand(Math.max(1, round-1), round+2);
-    if (Math.random() < 0.22) hp = round * 2;
+    // hp grows with the round: early circles take a few hits, later ones take a lot more
+    let hp = rand(round, round + Math.ceil(round/2));
+    if (Math.random() < 0.25) hp = round * 2;
     targets.push({type:'circle', x: c*CELL + CELL/2, y: TOP + CIRCLE_R + 4, hp: hp});
   }
   // extra ball pickup most rounds
